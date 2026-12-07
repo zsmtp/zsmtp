@@ -61,6 +61,10 @@ _release-bump kind:
     workspace="$(jq -er '.workspace_root' <<<"$metadata")"
     manifest="$workspace/Cargo.toml"
     version_files=("$manifest" "$workspace/Cargo.lock")
+    changelog="$repo_root/CHANGELOG.md"
+    if [[ -e "$changelog" || -L "$changelog" ]]; then
+        version_files+=("$changelog")
+    fi
     member_manifests="$(jq -r '.packages[].manifest_path' <<<"$metadata")"
     while IFS= read -r member; do
         [[ "$member" == "$manifest" ]] || version_files+=("$member")
@@ -105,6 +109,9 @@ _release-bump kind:
     fi
 
     cargo update --manifest-path "$manifest"
+    if [[ -f "$changelog" ]]; then
+        (cd "$repo_root" && bash .github/scripts/changelog.sh release "$version")
+    fi
 
     echo "Checking the release candidate ($version)..."
     just --justfile "$recipe" test

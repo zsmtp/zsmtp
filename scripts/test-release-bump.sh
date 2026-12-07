@@ -56,3 +56,27 @@ STUB
     fi
     echo "Passed: failed $phase gate preserved the staged and unstaged changes"
 done
+
+# An existing changelog supplies the notes for this version, including on retry.
+mkdir "$temp/notes"
+cd "$temp/notes"
+cat > CHANGELOG.md <<'NOTES'
+# Changelog
+
+## Unreleased
+
+- Preserve this release note.
+
+## [0.1.0] - 2026-01-01
+
+- Previous release.
+NOTES
+changelog() { bash "$root/.github/scripts/changelog.sh" "$@"; }
+changelog release 0.1.1
+grep -Fxq "## [0.1.1] - $(date -u +%F)" CHANGELOG.md
+[[ "$(changelog notes 0.1.1)" == "- Preserve this release note." ]]
+[[ "$(changelog notes 0.1.0)" == "- Previous release." ]]
+cp CHANGELOG.md expected
+if changelog release 0.1.1 2>/dev/null || changelog notes 0.1.2 2>/dev/null; then exit 1; fi
+cmp expected CHANGELOG.md
+echo "Passed: changelog rotation, note selection, and duplicate version rejection"

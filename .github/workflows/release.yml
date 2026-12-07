@@ -262,9 +262,13 @@ jobs:
           set -euo pipefail
           previous="$(git tag --merged "$GITHUB_SHA" --sort=version:refname |
             awk -v current="$VERSION" '$0 != current && /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ { latest=$0 } END { print latest }')"
-          range="${previous:+$previous..}$GITHUB_SHA"
-          changes="$(git log --no-merges --format='%s' "$range" |
-            awk 'tolower($0) !~ /^bump version to [0-9]+\.[0-9]+\.[0-9]+$/ { print "- " $0 }')"
+          if [[ -f CHANGELOG.md ]]; then
+            changes="$(bash .github/scripts/changelog.sh notes "$VERSION")"
+          else
+            range="${previous:+$previous..}$GITHUB_SHA"
+            changes="$(git log --no-merges --format='%s' "$range" |
+              awk 'tolower($0) !~ /^bump version to [0-9]+\.[0-9]+\.[0-9]+$/ { print "- " $0 }')"
+          fi
           {
             echo '## Changes'
             echo

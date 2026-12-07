@@ -11,8 +11,10 @@ Edit (`cargo set-version`), and the GitHub CLI. Authenticate `gh` for
 `zsmtp/zsmtp` and configure a Git signing key that GitHub recognizes. Both
 the fetch and push URLs for `origin` must identify that repository.
 
-1. Commit your changes on `sandbox` using descriptive subjects. From the
-   clean checkout, run a patch bump and push the resulting signed commit.
+1. Commit your changes on `sandbox` using descriptive subjects. If the
+   repository has a `CHANGELOG.md`, put pending release notes under
+   `## Unreleased` as its first section. From the clean checkout, run a patch
+   bump and push the resulting signed commit.
 
    ```sh
    git switch sandbox
@@ -22,9 +24,12 @@ the fetch and push URLs for `origin` must identify that repository.
    Use `just bump-minor` or `just bump-major` for a minor or major release.
    The recipe runs `just test`, prepares the new version in a temporary Git
    worktree, checks it against the latest stable tag, and runs `cargo update`.
-   After a second successful `just test`, the recipe signs a commit containing
-   the updated manifest and lockfile and fast-forwards the working branch. The next version must be the immediate patch, minor, or major
-   successor to the highest stable tag.
+   When a tracked `CHANGELOG.md` exists, the bump dates the new version
+   section in UTC, using a dependency update note if there are no pending
+   entries. After a second successful `just test`, it signs the updated
+   manifest, lockfile, and optional changelog in one commit and fast-forwards
+   the working branch. The next version must be the immediate patch, minor,
+   or major successor to the highest stable tag.
 
 2. Wait for **CI OK** in **Test & Build** on the `sandbox` push. Fast-forward
    `develop` to that exact SHA. If resuming in another shell, set `candidate` to
@@ -42,9 +47,11 @@ the fetch and push URLs for `origin` must identify that repository.
 
 The workflow builds archives for x86_64 and arm64 on Linux (musl) and macOS,
 RPM and DEB packages for both Linux architectures, and the crate. It uses one
-resolved Rust version. The release notes list commit subjects since the
-previous stable tag and link to the comparison on GitHub. Version-bump
-commits are omitted from the list.
+resolved Rust version. If `CHANGELOG.md` exists, the workflow requires a
+nonempty entry for the release version and uses it as the release notes.
+Otherwise it lists commit subjects since the previous stable tag, omitting
+version bumps. Both paths link to the GitHub comparison when a previous
+stable tag exists.
 It verifies the file set, writes `SHA256SUMS`, attests the build, and checks
 the draft asset digests before publishing. It then verifies the public tag and
 downloads, and publishes or verifies the matching crate checksum on crates.io.
