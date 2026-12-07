@@ -5,10 +5,11 @@ on:
   push:
     branches:
       - '*'
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -17,6 +18,9 @@ jobs:
   coverage:
     uses: ./.github/workflows/coverage.yml
     secrets: inherit
+
+  security:
+    uses: ./.github/workflows/security-audit.yml
 
   build:
     name: Build
@@ -98,6 +102,7 @@ jobs:
       - test
       - build
       - crate
+      - security
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
